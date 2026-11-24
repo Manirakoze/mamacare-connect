@@ -19,41 +19,146 @@ enum UserStatus {
   SUSPENDED
 }
 
+enum HelperApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  NOT_STARTED
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  NOT_REQUIRED
+  READY
+  MOCK_PAID
+}
+
+enum NotificationType {
+  BOOKING_REQUESTED
+  BOOKING_ACCEPTED
+  BOOKING_DECLINED
+  BOOKING_STARTED
+  BOOKING_COMPLETED
+  BOOKING_CANCELLED
+}
+
 model User {
   id            String         @id @default(cuid())
+  firstName     String
+  lastName      String
   email         String         @unique
   passwordHash  String
   role          UserRole
   status        UserStatus     @default(PENDING)
+  phone         String?
   familyProfile FamilyProfile?
   helperProfile HelperProfile?
   refreshTokens RefreshToken[]
+  notifications Notification[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
+
+  @@index([role])
+  @@index([status])
 }
 
 model FamilyProfile {
-  id        String   @id @default(cuid())
-  userId    String   @unique
-  fullName  String
-  phone     String?
-  city      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                  String    @id @default(cuid())
+  userId              String    @unique
+  firstName           String
+  lastName            String
+  phone               String?
+  city                String?
+  postalCode          String?
+  numberOfChildren    Int?
+  specialInstructions String?
+  emergencyContact    String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookings            Booking[]
 }
 
 model HelperProfile {
-  id             String   @id @default(cuid())
-  userId         String   @unique
-  fullName       String
-  phone          String?
-  biography      String?
-  serviceArea    String?
-  approvalStatus String   @default("PENDING")
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                         String               @id @default(cuid())
+  userId                     String               @unique
+  firstName                  String
+  lastName                   String
+  phone                      String?
+  biography                  String?
+  profilePhotoUrl            String?
+  serviceArea                String?
+  city                       String?
+  postalCodes                String[]             @default([])
+  serviceRadius              Int?
+  yearsExperience            Int                  @default(0)
+  languages                  String[]             @default([])
+  hourlyRate                 Decimal?             @db.Decimal(10, 2)
+  hasTransportation          Boolean              @default(false)
+  approvalStatus             HelperApprovalStatus @default(PENDING)
+  identityVerificationStatus VerificationStatus   @default(NOT_STARTED)
+  backgroundCheckStatus      VerificationStatus   @default(NOT_STARTED)
+  averageRating              Decimal              @default(0) @db.Decimal(3, 2)
+  ratingCount                Int                  @default(0)
+  services                   HelperService[]
+  availability               HelperAvailability[]
+  bookings                   Booking[]
+  approvedAt                 DateTime?
+  approvedById               String?
+  createdAt                  DateTime             @default(now())
+  updatedAt                  DateTime             @updatedAt
+  user                       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([approvalStatus, city])
+  @@index([hourlyRate])
+  @@index([averageRating])
+}
+
+model ServiceCategory {
+  id       String          @id @default(cuid())
+  slug     String          @unique
+  name     String
+  active   Boolean         @default(true)
+  services HelperService[]
+  Booking  Booking[]
+}
+
+model HelperService {
+  id         String          @id @default(cuid())
+  helperId   String
+  serviceId  String
+  hourlyRate Decimal         @db.Decimal(10, 2)
+  helper     HelperProfile   @relation(fields: [helperId], references: [id], onDelete: Cascade)
+  service    ServiceCategory @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([helperId, serviceId])
+  @@index([serviceId, hourlyRate])
+}
+
+model HelperAvailability {
+  id        String        @id @default(cuid())
+  helperId  String
+  dayOfWeek Int
+  startTime String
+  endTime   String
+  helper    HelperProfile @relation(fields: [helperId], references: [id], onDelete: Cascade)
+
+  @@index([helperId, dayOfWeek])
 }
 
 model RefreshToken {
@@ -66,4 +171,63 @@ model RefreshToken {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+model Booking {
+  id                 String                 @id @default(cuid())
+  familyProfileId    String
+  helperProfileId    String
+  serviceId          String
+  status             BookingStatus          @default(PENDING)
+  paymentStatus      PaymentStatus          @default(NOT_REQUIRED)
+  startsAt           DateTime
+  endsAt             DateTime
+  durationMinutes    Int
+  hourlyRate         Decimal                @db.Decimal(10, 2)
+  subtotal           Decimal                @db.Decimal(10, 2)
+  addressLine1       String
+  addressLine2       String?
+  city               String
+  postalCode         String
+  notes              String?
+  cancellationReason String?
+  cancelledAt        DateTime?
+  family             FamilyProfile          @relation(fields: [familyProfileId], references: [id])
+  helper             HelperProfile          @relation(fields: [helperProfileId], references: [id])
+  service            ServiceCategory        @relation(fields: [serviceId], references: [id])
+  statusHistory      BookingStatusHistory[]
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@index([familyProfileId, createdAt])
+  @@index([helperProfileId, createdAt])
+  @@index([helperProfileId, status, startsAt, endsAt])
+}
+
+model BookingStatusHistory {
+  id          String         @id @default(cuid())
+  bookingId   String
+  actorUserId String?
+  fromStatus  BookingStatus?
+  toStatus    BookingStatus
+  reason      String?
+  booking     Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime       @default(now())
+
+  @@index([bookingId, createdAt])
+  @@index([actorUserId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  bookingId String?
+  type      NotificationType
+  title     String
+  message   String
+  readAt    DateTime?
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt, createdAt])
 }

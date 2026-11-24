@@ -32,7 +32,10 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
   try {
     const user = await prisma.user.create({
       data: {
+        firstName: input.firstName,
+        lastName: input.lastName,
         email: input.email,
+        phone: input.phone,
         passwordHash,
         role: input.role,
         status,
@@ -40,8 +43,9 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
           ? {
               familyProfile: {
                 create: {
-                  fullName: input.fullName,
-                  ...(input.phone ? { phone: input.phone } : {}),
+                  firstName: input.firstName,
+                  lastName: input.lastName,
+                  phone: input.phone,
                   ...(input.city ? { city: input.city } : {}),
                 },
               },
@@ -49,8 +53,9 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
           : {
               helperProfile: {
                 create: {
-                  fullName: input.fullName,
-                  ...(input.phone ? { phone: input.phone } : {}),
+                  firstName: input.firstName,
+                  lastName: input.lastName,
+                  phone: input.phone,
                   ...(input.city ? { serviceArea: input.city } : {}),
                 },
               },
@@ -86,7 +91,7 @@ export async function loginUser(input: LoginInput): Promise<AuthResult> {
     throw new AppError('Email or password is incorrect.', 401, 'INVALID_CREDENTIALS')
   }
   if (user.status === 'SUSPENDED') {
-    throw new AppError('This account is suspended.', 403, 'ACCOUNT_SUSPENDED')
+    throw new AppError('Email or password is incorrect.', 401, 'INVALID_CREDENTIALS')
   }
 
   const refreshToken = createRefreshToken()

@@ -7,7 +7,10 @@ import { env } from './lib/env.js'
 import { errorHandler } from './middleware/error-handler.js'
 import { notFoundHandler } from './middleware/not-found.js'
 import { authRouter } from './routes/auth.routes.js'
+import { adminMarketplaceRouter } from './routes/admin-marketplace.routes.js'
 import { healthRouter } from './routes/health.routes.js'
+import { marketplaceRouter } from './routes/marketplace.routes.js'
+import { bookingRouter } from './routes/booking.routes.js'
 
 export const app = express()
 
@@ -15,7 +18,7 @@ app.disable('x-powered-by')
 app.use(helmet())
 app.use(
   cors({
-    origin: env.CLIENT_ORIGIN,
+    origin: env.CLIENT_URL,
     credentials: true,
   }),
 )
@@ -31,6 +34,9 @@ app.get('/api', (_req, res) => {
 
 app.use('/api/health', healthRouter)
 app.use('/api/auth', authRouter)
+app.use('/api/marketplace', marketplaceRouter)
+app.use('/api/bookings', bookingRouter)
+app.use('/api/admin/marketplace', adminMarketplaceRouter)
 
 app.use(notFoundHandler)
 app.use(errorHandler)

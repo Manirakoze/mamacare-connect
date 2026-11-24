@@ -8,7 +8,9 @@ describe('auth routes', () => {
       email: 'invalid-email',
       password: 'weak',
       role: 'ADMIN',
-      fullName: '',
+      firstName: '',
+      lastName: '',
+      phone: '',
     })
 
     expect(response.status).toBe(400)

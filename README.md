@@ -42,7 +42,7 @@ Required backend variables in `server/.env`:
 - `PORT`
 - `DATABASE_URL`
 - `JWT_SECRET`
-- `CLIENT_ORIGIN`
+- `CLIENT_URL`
 - `ACCESS_TOKEN_TTL_MINUTES`
 - `REFRESH_TOKEN_TTL_DAYS`
 
@@ -73,7 +73,7 @@ npm run dev
 ```
 
 - Frontend: http://localhost:5173
-- Backend health check: http://localhost:4000/api/health
+- Backend health check: http://localhost:5000/api/health
 
 ## 5. Lint and Type Check
 

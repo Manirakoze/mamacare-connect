@@ -1,6 +1,8 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '../../features/auth/useAuth'
 
 export function AppLayout() {
+  const { user, logout } = useAuth()
   const linkClassName = ({ isActive }: { isActive: boolean }): string =>
     isActive
       ? 'rounded-md bg-rose-600 px-3 py-2 text-sm font-semibold text-white'
@@ -18,9 +20,21 @@ export function AppLayout() {
             <NavLink to="/" className={linkClassName} end>
               Home
             </NavLink>
-            <NavLink to="/sign-in" className={linkClassName}>
-              Sign In
-            </NavLink>
+            {user ? (
+              <>
+                <NavLink to="/dashboard" className={linkClassName}>Dashboard</NavLink>
+                {user.role !== 'ADMIN' ? <NavLink to="/bookings" className={linkClassName}>Bookings</NavLink> : null}
+                {user.role === 'FAMILY' || user.role === 'ADMIN' ? (
+                  <NavLink to="/marketplace" className={linkClassName}>Find helpers</NavLink>
+                ) : null}
+                <button type="button" onClick={() => void logout()} className="rounded-md px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-rose-100">Sign out</button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/sign-in" className={linkClassName}>Sign in</NavLink>
+                <NavLink to="/register" className={linkClassName}>Register</NavLink>
+              </>
+            )}
           </nav>
         </div>
       </header>

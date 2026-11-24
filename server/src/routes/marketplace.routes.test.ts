@@ -1,0 +1,54 @@
+import request from 'supertest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { app } from '../app.js'
+import { prisma } from '../lib/prisma.js'
+import { createAccessToken } from '../modules/auth/auth.tokens.js'
+
+vi.mock('../lib/prisma.js', () => ({
+  prisma: {
+    user: { findUnique: vi.fn() },
+    helperProfile: { findMany: vi.fn(), count: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+    serviceCategory: { findMany: vi.fn() },
+    refreshToken: {},
+    $transaction: vi.fn(),
+  },
+}))
+
+const userFindUnique = vi.mocked(prisma.user.findUnique)
+
+function authHeader(role: 'FAMILY' | 'HELPER' | 'ADMIN') {
+  const userId = `${role.toLowerCase()}-user`
+  userFindUnique.mockResolvedValueOnce({ id: userId, role, status: 'ACTIVE' } as never)
+  return { Authorization: `Bearer ${createAccessToken(userId, role)}` }
+}
+
+describe('marketplace routes', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('requires family or administrator authentication for helper search', async () => {
+    expect((await request(app).get('/api/marketplace/helpers')).status).toBe(401)
+  })
+
+  it('rejects a helper from browsing helper search', async () => {
+    const response = await request(app).get('/api/marketplace/helpers').set(authHeader('HELPER'))
+    expect(response.status).toBe(403)
+    expect(response.body.error.code).toBe('FORBIDDEN')
+  })
+
+  it('rejects non-admin users from helper approval routes', async () => {
+    const response = await request(app)
+      .get('/api/admin/marketplace/helpers')
+      .set(authHeader('FAMILY'))
+    expect(response.status).toBe(403)
+    expect(response.body.error.code).toBe('FORBIDDEN')
+  })
+
+  it('returns service categories without private profile data', async () => {
+    vi.mocked(prisma.serviceCategory.findMany).mockResolvedValueOnce([
+      { slug: 'meal-preparation', name: 'Meal preparation' },
+    ] as never)
+    const response = await request(app).get('/api/marketplace/services')
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual({ services: [{ slug: 'meal-preparation', name: 'Meal preparation' }] })
+  })
+})

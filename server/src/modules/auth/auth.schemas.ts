@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const registerSchema = z.object({
-  email: z.email().trim().toLowerCase(),
+  email: z.string().trim().toLowerCase().pipe(z.email()),
   password: z
     .string()
     .min(8, 'Password must contain at least 8 characters.')
@@ -10,13 +10,17 @@ export const registerSchema = z.object({
     .regex(/[A-Z]/, 'Password must contain an uppercase letter.')
     .regex(/[0-9]/, 'Password must contain a number.'),
   role: z.enum(['FAMILY', 'HELPER']),
-  fullName: z.string().trim().min(2).max(100),
-  phone: z.string().trim().max(30).optional(),
+  firstName: z.string().trim().min(1, 'First name is required.').max(50),
+  lastName: z.string().trim().min(1, 'Last name is required.').max(50),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[+()\d\s-]{7,30}$/, 'Enter a valid phone number.'),
   city: z.string().trim().max(100).optional(),
 })
 
 export const loginSchema = z.object({
-  email: z.email().trim().toLowerCase(),
+  email: z.string().trim().toLowerCase().pipe(z.email()),
   password: z.string().min(1, 'Password is required.').max(72),
 })
 

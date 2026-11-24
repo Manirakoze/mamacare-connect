@@ -4,8 +4,8 @@ export const healthRouter = Router()
 
 healthRouter.get('/', (_req, res) => {
   res.status(200).json({
-    status: 'ok',
-    service: 'mamacare-connect-api',
+    success: true,
+    message: 'MamaCare Connect API is running',
     timestamp: new Date().toISOString(),
   })
 })
