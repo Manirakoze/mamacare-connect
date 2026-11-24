@@ -1,0 +1,7 @@
+process.env.NODE_ENV = 'test'
+process.env.PORT = '4000'
+process.env.DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/mamacare_connect_test?schema=public'
+process.env.JWT_SECRET = 'test-only-secret-that-is-at-least-thirty-two-characters'
+process.env.ACCESS_TOKEN_TTL_MINUTES = '15'
+process.env.REFRESH_TOKEN_TTL_DAYS = '7'
+process.env.CLIENT_ORIGIN = 'http://localhost:5173'
