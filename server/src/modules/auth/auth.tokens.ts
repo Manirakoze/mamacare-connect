@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { UserRole } from '@prisma/client'
-import jwt from 'jsonwebtoken'
+import jwt, { type SignOptions } from 'jsonwebtoken'
 import { env } from '../../lib/env.js'
 
 interface AccessTokenPayload {
@@ -9,15 +9,15 @@ interface AccessTokenPayload {
 }
 
 export function createAccessToken(userId: string, role: UserRole): string {
-  return jwt.sign({ role } satisfies Omit<AccessTokenPayload, 'sub'>, env.JWT_SECRET, {
+  return jwt.sign({ role } satisfies Omit<AccessTokenPayload, 'sub'>, env.JWT_ACCESS_SECRET, {
     subject: userId,
-    expiresIn: `${env.ACCESS_TOKEN_TTL_MINUTES}m`,
+    expiresIn: env.JWT_ACCESS_EXPIRES_IN as NonNullable<SignOptions['expiresIn']>,
     algorithm: 'HS256',
   })
 }
 
 export function verifyAccessToken(token: string): AccessTokenPayload {
-  const payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] })
+  const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] })
   if (typeof payload !== 'object' || typeof payload.sub !== 'string' || !isUserRole(payload.role)) {
     throw new Error('Invalid access token payload.')
   }

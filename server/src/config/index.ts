@@ -1,2 +1,2 @@
-export { env } from '../lib/env.js'
-export { prisma } from '../lib/prisma.js'
+export { env } from './env.js'
+export { prisma } from './prisma.js'

@@ -6,9 +6,8 @@ import morgan from 'morgan'
 import { env } from './lib/env.js'
 import { errorHandler } from './middleware/error-handler.js'
 import { notFoundHandler } from './middleware/not-found.js'
-import { authRouter } from './routes/auth.routes.js'
+import { authRouter } from './modules/auth/auth.routes.js'
 import { adminMarketplaceRouter } from './routes/admin-marketplace.routes.js'
-import { healthRouter } from './routes/health.routes.js'
 import { marketplaceRouter } from './routes/marketplace.routes.js'
 import { bookingRouter } from './routes/booking.routes.js'
 
@@ -32,7 +31,13 @@ app.get('/api', (_req, res) => {
   })
 })
 
-app.use('/api/health', healthRouter)
+app.get('/api/health', (_request, response) => {
+  response.status(200).json({
+    success: true,
+    message: 'MamaCare Connect API is running',
+    timestamp: new Date().toISOString(),
+  })
+})
 app.use('/api/auth', authRouter)
 app.use('/api/marketplace', marketplaceRouter)
 app.use('/api/bookings', bookingRouter)

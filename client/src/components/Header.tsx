@@ -1,6 +1,15 @@
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
+import type { UserRole } from '../types/auth'
+
+function dashboardPath(role: UserRole): string {
+  if (role === 'ADMIN') return '/admin/dashboard'
+  if (role === 'HELPER') return '/helper/dashboard'
+  return '/family/dashboard'
+}
 
 export function Header() {
+  const { user, logout } = useAuth()
   const linkClassName = ({ isActive }: { isActive: boolean }): string =>
     isActive ? 'nav-link nav-link--active' : 'nav-link'
 
@@ -12,10 +21,21 @@ export function Header() {
       </NavLink>
       <nav className="main-nav" aria-label="Main navigation">
         <NavLink to="/" className={linkClassName} end>Home</NavLink>
-        <NavLink to="/family/dashboard" className={linkClassName}>Family space</NavLink>
-        <NavLink to="/helper/dashboard" className={linkClassName}>Helper space</NavLink>
-        <NavLink to="/login" className={linkClassName}>Sign in</NavLink>
-        <NavLink to="/register" className={linkClassName}>Register</NavLink>
+        {user ? (
+          <>
+            <NavLink to={dashboardPath(user.role)} className={linkClassName}>
+              {user.role === 'ADMIN' ? 'Admin' : user.role === 'HELPER' ? 'Helper' : 'Family'} dashboard
+            </NavLink>
+            <button type="button" onClick={() => void logout()} className="nav-link">
+              Logout
+            </button>
+          </>
+        ) : (
+          <>
+            <NavLink to="/login" className={linkClassName}>Sign in</NavLink>
+            <NavLink to="/register" className={linkClassName}>Register</NavLink>
+          </>
+        )}
       </nav>
     </header>
   )

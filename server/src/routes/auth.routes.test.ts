@@ -7,6 +7,7 @@ describe('auth routes', () => {
     const response = await request(app).post('/api/auth/register').send({
       email: 'invalid-email',
       password: 'weak',
+      confirmPassword: 'weak',
       role: 'ADMIN',
       firstName: '',
       lastName: '',
@@ -36,7 +37,10 @@ describe('auth routes', () => {
     const response = await request(app).post('/api/auth/logout')
 
     expect(response.status).toBe(204)
-    expect(response.headers['set-cookie']?.[0]).toContain('mamacare_refresh=')
-    expect(response.headers['set-cookie']?.[0]).toContain('Expires=Thu, 01 Jan 1970')
+    const setCookie = response.headers['set-cookie']
+    const cookies = Array.isArray(setCookie) ? setCookie.join('; ') : (setCookie ?? '')
+    expect(cookies).toContain('mamacare_access_token=')
+    expect(cookies).toContain('mamacare_access_token_refresh=')
+    expect(cookies).toContain('Expires=Thu, 01 Jan 1970')
   })
 })

@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useAuth } from '../features/auth/useAuth'
 import { FilterPanel } from '../features/marketplace/FilterPanel'
 import { HelperCard } from '../features/marketplace/HelperCard'
 import { fetchServices, searchHelpers } from '../features/marketplace/marketplace.api'
@@ -9,14 +8,12 @@ import type { HelperFilters } from '../features/marketplace/marketplace.types'
 const defaultFilters: HelperFilters = { page: 1 }
 
 export function MarketplacePage() {
-  const { accessToken } = useAuth()
   const [draftFilters, setDraftFilters] = useState(defaultFilters)
   const [filters, setFilters] = useState(defaultFilters)
   const servicesQuery = useQuery({ queryKey: ['marketplace-services'], queryFn: fetchServices })
   const helpersQuery = useQuery({
     queryKey: ['marketplace-helpers', filters],
-    queryFn: () => searchHelpers(filters, accessToken ?? ''),
-    enabled: Boolean(accessToken),
+    queryFn: () => searchHelpers(filters),
   })
 
   return (

@@ -8,8 +8,8 @@ const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 
 export function HelperDetailsPage() {
   const { helperId = '' } = useParams()
-  const { accessToken, user } = useAuth()
-  const helperQuery = useQuery({ queryKey: ['helper', helperId], queryFn: () => fetchHelper(helperId, accessToken ?? ''), enabled: Boolean(accessToken && helperId) })
+  const { user } = useAuth()
+  const helperQuery = useQuery({ queryKey: ['helper', helperId], queryFn: () => fetchHelper(helperId), enabled: Boolean(helperId) })
 
   if (helperQuery.isPending) return <p className="p-8 text-center text-sm text-slate-600">Loading helper profile…</p>
   if (helperQuery.isError) return <div role="alert" className="rounded-lg bg-red-50 p-5 text-sm text-red-700">{helperQuery.error instanceof Error ? helperQuery.error.message : 'Unable to load this helper.'}</div>

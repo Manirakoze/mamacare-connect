@@ -6,7 +6,8 @@ const validRegistration = {
   lastName: 'Johnson',
   email: 'maya@example.com',
   phone: '+1 555 123 4567',
-  password: 'StrongPass1',
+  password: 'StrongPass1!',
+  confirmPassword: 'StrongPass1!',
   role: 'FAMILY' as const,
 }
 
@@ -36,5 +37,10 @@ describe('authentication schemas', () => {
       password: 'password',
     })
     expect(loginSchema.safeParse({ email: 'maya@example.com', password: '' }).success).toBe(false)
+  })
+
+  it('requires matching passwords with a special character', () => {
+    expect(registerSchema.safeParse({ ...validRegistration, password: 'StrongPass1', confirmPassword: 'Different1!' }).success).toBe(false)
+    expect(registerSchema.safeParse({ ...validRegistration, password: 'StrongPass1', confirmPassword: 'StrongPass1' }).success).toBe(false)
   })
 })

@@ -16,7 +16,7 @@ import {
   rotateRefreshToken,
 } from '../modules/auth/auth.service.js'
 
-export const authRouter = Router()
+const authRouter = Router()
 
 const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -35,14 +35,14 @@ authRouter.post('/register', authRateLimiter, async (req, res) => {
   const input = registerSchema.parse(req.body)
   const result = await registerUser(input)
   setRefreshCookie(res, result.refreshToken)
-  res.status(201).json({ accessToken: result.accessToken, user: result.user })
+  res.status(201).json({ user: result.user })
 })
 
 authRouter.post('/login', authRateLimiter, async (req, res) => {
   const input = loginSchema.parse(req.body)
   const result = await loginUser(input)
   setRefreshCookie(res, result.refreshToken)
-  res.status(200).json({ accessToken: result.accessToken, user: result.user })
+  res.status(200).json({ user: result.user })
 })
 
 authRouter.post('/refresh', authRateLimiter, async (req, res) => {
@@ -84,3 +84,5 @@ function readRefreshToken(cookies: Record<string, unknown>): string {
   }
   return token
 }
+
+export { authRouter } from '../modules/auth/auth.routes.js'

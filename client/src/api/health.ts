@@ -7,7 +7,7 @@ export interface HealthResponse {
 }
 
 export async function fetchHealth(): Promise<HealthResponse> {
-  const response = await fetch(`${clientEnv.VITE_API_BASE_URL}/health`)
+  const response = await fetch(`${clientEnv.VITE_API_URL}/health`)
 
   if (!response.ok) {
     throw new Error(`Health check failed with status ${response.status}`)

@@ -18,7 +18,7 @@ async function parseAuthResponse(response: Response): Promise<AuthResponse> {
 
 export async function register(input: RegisterInput): Promise<AuthResponse> {
   return parseAuthResponse(
-    await fetch(`${clientEnv.VITE_API_BASE_URL}/auth/register`, {
+    await fetch(`${clientEnv.VITE_API_URL}/auth/register`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -29,7 +29,7 @@ export async function register(input: RegisterInput): Promise<AuthResponse> {
 
 export async function login(input: LoginInput): Promise<AuthResponse> {
   return parseAuthResponse(
-    await fetch(`${clientEnv.VITE_API_BASE_URL}/auth/login`, {
+    await fetch(`${clientEnv.VITE_API_URL}/auth/login`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -40,7 +40,7 @@ export async function login(input: LoginInput): Promise<AuthResponse> {
 
 export async function refreshSession(): Promise<AuthResponse> {
   return parseAuthResponse(
-    await fetch(`${clientEnv.VITE_API_BASE_URL}/auth/refresh`, {
+    await fetch(`${clientEnv.VITE_API_URL}/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
     }),
@@ -48,7 +48,7 @@ export async function refreshSession(): Promise<AuthResponse> {
 }
 
 export async function logout(): Promise<void> {
-  const response = await fetch(`${clientEnv.VITE_API_BASE_URL}/auth/logout`, {
+  const response = await fetch(`${clientEnv.VITE_API_URL}/auth/logout`, {
     method: 'POST',
     credentials: 'include',
   })
@@ -58,7 +58,7 @@ export async function logout(): Promise<void> {
 }
 
 export async function fetchCurrentUser(accessToken: string): Promise<AuthUser> {
-  const response = await fetch(`${clientEnv.VITE_API_BASE_URL}/auth/me`, {
+  const response = await fetch(`${clientEnv.VITE_API_URL}/auth/me`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   })
   if (!response.ok) {

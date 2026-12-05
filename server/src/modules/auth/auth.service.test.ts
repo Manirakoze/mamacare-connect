@@ -26,7 +26,7 @@ describe('authentication service', () => {
     await expect(unknownEmailResult).rejects.toMatchObject({
       statusCode: 401,
       code: 'INVALID_CREDENTIALS',
-      message: 'Email or password is incorrect.',
+      message: 'Invalid email or password.',
     })
 
     const passwordHash = await bcrypt.hash('CorrectPassword1', 4)
@@ -48,7 +48,29 @@ describe('authentication service', () => {
     await expect(wrongPasswordResult).rejects.toMatchObject({
       statusCode: 401,
       code: 'INVALID_CREDENTIALS',
-      message: 'Email or password is incorrect.',
+      message: 'Invalid email or password.',
+    })
+  })
+
+  it('does not reveal that a suspended account exists', async () => {
+    const passwordHash = await bcrypt.hash('CorrectPassword1!', 4)
+    findUnique.mockResolvedValueOnce({
+      id: 'user-suspended',
+      firstName: 'Suspended',
+      lastName: 'User',
+      email: 'suspended@example.com',
+      phone: null,
+      passwordHash,
+      role: 'HELPER',
+      status: 'SUSPENDED',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+
+    await expect(loginUser({ email: 'suspended@example.com', password: 'CorrectPassword1!' })).rejects.toMatchObject({
+      statusCode: 401,
+      code: 'INVALID_CREDENTIALS',
+      message: 'Invalid email or password.',
     })
   })
 })

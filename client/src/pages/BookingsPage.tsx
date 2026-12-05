@@ -5,13 +5,13 @@ import { actOnBooking, fetchBookings, fetchNotifications } from '../features/boo
 import type { Booking } from '../features/bookings/booking.types'
 
 export function BookingsPage() {
-  const { accessToken, user } = useAuth()
+  const { user } = useAuth()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
-  const bookings = useQuery({ queryKey: ['bookings', page], queryFn: () => fetchBookings(accessToken ?? '', page), enabled: Boolean(accessToken) })
-  const notifications = useQuery({ queryKey: ['notifications'], queryFn: () => fetchNotifications(accessToken ?? ''), enabled: Boolean(accessToken) })
+  const bookings = useQuery({ queryKey: ['bookings', page], queryFn: () => fetchBookings(page) })
+  const notifications = useQuery({ queryKey: ['notifications'], queryFn: fetchNotifications })
   const action = useMutation({
-    mutationFn: ({ id, type, reason }: { id: string; type: Parameters<typeof actOnBooking>[1]; reason?: string }) => actOnBooking(id, type, accessToken ?? '', reason),
+    mutationFn: ({ id, type, reason }: { id: string; type: Parameters<typeof actOnBooking>[1]; reason?: string }) => actOnBooking(id, type, reason),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['bookings'] }); await queryClient.invalidateQueries({ queryKey: ['notifications'] }) },
   })
 

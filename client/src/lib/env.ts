@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 const clientEnvSchema = z.object({
-  VITE_API_BASE_URL: z.string().url().default('http://localhost:5000/api'),
+  VITE_API_URL: z.string().url().default('http://localhost:5000/api'),
 })
 
 const parsedClientEnv = clientEnvSchema.safeParse(import.meta.env)

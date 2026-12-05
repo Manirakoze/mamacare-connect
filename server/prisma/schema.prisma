@@ -64,7 +64,7 @@ model User {
   email         String         @unique
   passwordHash  String
   role          UserRole
-  status        UserStatus     @default(PENDING)
+  status        UserStatus     @default(ACTIVE)
   phone         String?
   familyProfile FamilyProfile?
   helperProfile HelperProfile?
