@@ -8,7 +8,7 @@ vi.mock('../lib/prisma.js', () => ({
   prisma: {
     user: { findUnique: vi.fn() },
     helperProfile: { findMany: vi.fn(), count: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
-    serviceCategory: { findMany: vi.fn() },
+    service: { findMany: vi.fn() },
     refreshToken: {},
     $transaction: vi.fn(),
   },
@@ -43,12 +43,49 @@ describe('marketplace routes', () => {
     expect(response.body.error.code).toBe('FORBIDDEN')
   })
 
+  it('protects pending helper reviews', async () => {
+    const response = await request(app).get('/api/admin/helpers/pending')
+    expect(response.status).toBe(401)
+  })
+
+  it('requires an audited rejection reason', async () => {
+    const response = await request(app)
+      .patch('/api/admin/helpers/helper-1/reject')
+      .set(authHeader('ADMIN'))
+      .send({})
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('VALIDATION_ERROR')
+  })
+
+  it('requires an audited suspension reason', async () => {
+    const response = await request(app)
+      .patch('/api/admin/helpers/helper-1/suspend')
+      .set(authHeader('ADMIN'))
+      .send({ reason: 'short' })
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('VALIDATION_ERROR')
+  })
+
   it('returns service categories without private profile data', async () => {
-    vi.mocked(prisma.serviceCategory.findMany).mockResolvedValueOnce([
-      { slug: 'meal-preparation', name: 'Meal preparation' },
+    vi.mocked(prisma.service.findMany).mockResolvedValueOnce([
+      {
+        id: 'service_meal_preparation',
+        slug: 'meal-preparation',
+        name: 'Meal Preparation',
+        description: 'Preparing simple meals according to family instructions.',
+      },
     ] as never)
     const response = await request(app).get('/api/marketplace/services')
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ services: [{ slug: 'meal-preparation', name: 'Meal preparation' }] })
+    expect(response.body).toEqual({
+      services: [
+        {
+          id: 'service_meal_preparation',
+          slug: 'meal-preparation',
+          name: 'Meal Preparation',
+          description: 'Preparing simple meals according to family instructions.',
+        },
+      ],
+    })
   })
 })

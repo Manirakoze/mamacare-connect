@@ -21,22 +21,43 @@ describe('marketplace service', () => {
         id: 'helper-1', firstName: 'Nora', lastName: 'King', biography: 'Helpful biography',
         profilePhotoUrl: null, city: 'Toronto', postalCodes: ['M5V'], serviceRadius: 20,
         yearsExperience: 8, languages: ['English'], hourlyRate: new Prisma.Decimal(30),
-        hasTransportation: true, identityVerificationStatus: 'VERIFIED', backgroundCheckStatus: 'VERIFIED',
+        hasTransportation: true, identityVerificationStatus: 'APPROVED', backgroundCheckStatus: 'APPROVED',
+        vulnerableSectorStatus: 'PENDING', firstAidStatus: 'APPROVED',
         averageRating: new Prisma.Decimal(4.8), ratingCount: 4,
-        services: [{ hourlyRate: new Prisma.Decimal(32), service: { slug: 'laundry', name: 'Laundry' } }], availability: [],
+        services: [{ customHourlyRate: new Prisma.Decimal(32), service: { id: 'service-1', slug: 'laundry', name: 'Laundry' } }], availability: [],
       }], 1,
     ])
 
-    const result = await searchHelpers({ page: 2, pageSize: 12, city: 'Toronto' })
+    const result = await searchHelpers({
+      page: 2,
+      pageSize: 12,
+      city: 'Toronto',
+      hasTransportation: 'true',
+      sort: 'rating-desc',
+    })
 
     expect(prisma.helperProfile.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ approvalStatus: 'APPROVED', user: { status: 'ACTIVE' }, city: expect.any(Object) }),
+      where: expect.objectContaining({
+        isApproved: true,
+        approvalStatus: 'APPROVED',
+        user: { status: 'ACTIVE' },
+        city: expect.any(Object),
+        hasTransportation: true,
+      }),
+      select: expect.objectContaining({
+        services: expect.objectContaining({ where: { service: { isActive: true } } }),
+      }),
       skip: 12,
       take: 12,
     }))
-    expect(result.pagination).toEqual({ page: 2, pageSize: 12, total: 1, totalPages: 1 })
-    expect(result.items[0]).toMatchObject({ hourlyRate: 30, averageRating: 4.8 })
-    expect(result.items[0]).not.toHaveProperty('phone')
-    expect(result.items[0]).not.toHaveProperty('email')
+    expect(result.pagination).toEqual({ page: 2, pageSize: 12, totalItems: 1, totalPages: 1 })
+    expect(result.data[0]).toMatchObject({ hourlyRate: 30, isIdentityVerified: true })
+    expect(result.data[0]).not.toHaveProperty('phone')
+    expect(result.data[0]).not.toHaveProperty('email')
+    expect(result.data[0]).not.toHaveProperty('lastName')
+    expect(result.data[0]).not.toHaveProperty('identityVerificationStatus')
+    expect(result.data[0]).toMatchObject({
+      services: [expect.objectContaining({ id: expect.any(String), slug: 'laundry', name: 'Laundry', hourlyRate: 32 })],
+    })
   })
 })

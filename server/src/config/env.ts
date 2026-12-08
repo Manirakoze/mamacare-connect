@@ -23,6 +23,7 @@ const envSchema = z.object({
     .default('mamacare_access_token'),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().max(90).default(7),
   CLIENT_URL: z.string().url('CLIENT_URL must be a valid URL'),
+  HELPER_HOURLY_RATE_MAX: z.coerce.number().positive().max(10000).default(1000),
 })
 
 const parsed = envSchema.safeParse(process.env)

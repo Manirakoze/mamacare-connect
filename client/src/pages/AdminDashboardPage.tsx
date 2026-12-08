@@ -13,6 +13,9 @@ export function AdminDashboardPage() {
         <div className="placeholder-card"><h3>Bookings</h3><p>Booking activity and lifecycle monitoring will appear here.</p></div>
         <div className="placeholder-card"><h3>Safety reports</h3><p>Reviewed safety and verification reports will appear here.</p></div>
       </div>
+      <div className="dashboard-actions">
+        <Link to="/admin/helpers" className="button button--primary">Review helper profiles</Link>
+      </div>
       <Link to="/" className="button button--secondary">Return home</Link>
     </section>
   )

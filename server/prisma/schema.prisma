@@ -27,10 +27,20 @@ enum HelperApprovalStatus {
 }
 
 enum VerificationStatus {
+  NOT_SUBMITTED
   PENDING
-  VERIFIED
+  APPROVED
   REJECTED
-  NOT_STARTED
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
 }
 
 enum BookingStatus {
@@ -58,20 +68,21 @@ enum NotificationType {
 }
 
 model User {
-  id            String         @id @default(cuid())
-  firstName     String
-  lastName      String
-  email         String         @unique
-  passwordHash  String
-  role          UserRole
-  status        UserStatus     @default(ACTIVE)
-  phone         String?
-  familyProfile FamilyProfile?
-  helperProfile HelperProfile?
-  refreshTokens RefreshToken[]
-  notifications Notification[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id                 String              @id @default(cuid())
+  firstName          String
+  lastName           String
+  email              String              @unique
+  passwordHash       String
+  role               UserRole
+  status             UserStatus          @default(ACTIVE)
+  phone              String?
+  familyProfile      FamilyProfile?
+  helperProfile      HelperProfile?
+  refreshTokens      RefreshToken[]
+  notifications      Notification[]
+  helperReviewAudits HelperReviewAudit[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 
   @@index([role])
   @@index([status])
@@ -95,70 +106,94 @@ model FamilyProfile {
 }
 
 model HelperProfile {
-  id                         String               @id @default(cuid())
-  userId                     String               @unique
+  id                         String                 @id @default(cuid())
+  userId                     String                 @unique
   firstName                  String
   lastName                   String
   phone                      String?
+  bio                        String?
   biography                  String?
   profilePhotoUrl            String?
   serviceArea                String?
   city                       String?
-  postalCodes                String[]             @default([])
+  postalCode                 String?
+  postalCodes                String[]               @default([])
+  serviceRadiusKm            Int                    @default(10)
   serviceRadius              Int?
-  yearsExperience            Int                  @default(0)
-  languages                  String[]             @default([])
-  hourlyRate                 Decimal?             @db.Decimal(10, 2)
-  hasTransportation          Boolean              @default(false)
-  approvalStatus             HelperApprovalStatus @default(PENDING)
-  identityVerificationStatus VerificationStatus   @default(NOT_STARTED)
-  backgroundCheckStatus      VerificationStatus   @default(NOT_STARTED)
-  averageRating              Decimal              @default(0) @db.Decimal(3, 2)
-  ratingCount                Int                  @default(0)
+  yearsOfExperience          Int?
+  yearsExperience            Int                    @default(0)
+  languages                  String[]               @default([])
+  hourlyRate                 Decimal?               @db.Decimal(10, 2)
+  hasTransportation          Boolean                @default(false)
+  approvalStatus             HelperApprovalStatus   @default(PENDING)
+  identityStatus             VerificationStatus     @default(NOT_SUBMITTED)
+  identityVerificationStatus VerificationStatus     @default(NOT_SUBMITTED)
+  backgroundCheckStatus      VerificationStatus     @default(NOT_SUBMITTED)
+  vulnerableSectorStatus     VerificationStatus     @default(NOT_SUBMITTED)
+  firstAidStatus             VerificationStatus     @default(NOT_SUBMITTED)
+  isApproved                 Boolean                @default(false)
+  averageRating              Decimal                @default(0) @db.Decimal(3, 2)
+  ratingCount                Int                    @default(0)
   services                   HelperService[]
-  availability               HelperAvailability[]
+  availability               Availability[]
+  verificationDocuments      VerificationDocument[]
+  reviewAudits               HelperReviewAudit[]
   bookings                   Booking[]
   approvedAt                 DateTime?
   approvedById               String?
-  createdAt                  DateTime             @default(now())
-  updatedAt                  DateTime             @updatedAt
-  user                       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rejectionReason            String?
+  createdAt                  DateTime               @default(now())
+  updatedAt                  DateTime               @updatedAt
+  user                       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([approvalStatus, city])
+  @@index([isApproved])
+  @@index([city])
   @@index([hourlyRate])
   @@index([averageRating])
 }
 
-model ServiceCategory {
-  id       String          @id @default(cuid())
-  slug     String          @unique
-  name     String
-  active   Boolean         @default(true)
-  services HelperService[]
-  Booking  Booking[]
+model Service {
+  id          String          @id @default(cuid())
+  name        String          @unique
+  slug        String          @unique
+  description String?
+  isActive    Boolean         @default(true) @map("active")
+  helpers     HelperService[]
+  bookings    Booking[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@map("ServiceCategory")
 }
 
 model HelperService {
-  id         String          @id @default(cuid())
-  helperId   String
-  serviceId  String
-  hourlyRate Decimal         @db.Decimal(10, 2)
-  helper     HelperProfile   @relation(fields: [helperId], references: [id], onDelete: Cascade)
-  service    ServiceCategory @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  id               String        @id @default(cuid())
+  helperId         String
+  serviceId        String
+  customHourlyRate Decimal?      @map("hourlyRate") @db.Decimal(10, 2)
+  helper           HelperProfile @relation(fields: [helperId], references: [id], onDelete: Cascade)
+  service          Service       @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   @@unique([helperId, serviceId])
-  @@index([serviceId, hourlyRate])
+  @@index([serviceId])
 }
 
-model HelperAvailability {
+model Availability {
   id        String        @id @default(cuid())
   helperId  String
-  dayOfWeek Int
+  dayOfWeek DayOfWeek
   startTime String
   endTime   String
+  isActive  Boolean       @default(true)
   helper    HelperProfile @relation(fields: [helperId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
 
   @@index([helperId, dayOfWeek])
+  @@map("HelperAvailability")
 }
 
 model RefreshToken {
@@ -194,7 +229,7 @@ model Booking {
   cancelledAt        DateTime?
   family             FamilyProfile          @relation(fields: [familyProfileId], references: [id])
   helper             HelperProfile          @relation(fields: [helperProfileId], references: [id])
-  service            ServiceCategory        @relation(fields: [serviceId], references: [id])
+  service            Service                @relation(fields: [serviceId], references: [id])
   statusHistory      BookingStatusHistory[]
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
@@ -230,4 +265,37 @@ model Notification {
   createdAt DateTime         @default(now())
 
   @@index([userId, readAt, createdAt])
+}
+
+model VerificationDocument {
+  id            String             @id @default(cuid())
+  helperId      String
+  documentType  String
+  storageKey    String
+  originalName  String?
+  status        VerificationStatus @default(PENDING)
+  reviewedAt    DateTime?
+  reviewedById  String?
+  rejectionNote String?
+  helper        HelperProfile      @relation(fields: [helperId], references: [id], onDelete: Cascade)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([helperId])
+  @@index([status])
+}
+
+model HelperReviewAudit {
+  id         String               @id @default(cuid())
+  helperId   String
+  adminId    String
+  fromStatus HelperApprovalStatus
+  toStatus   HelperApprovalStatus
+  reason     String?
+  helper     HelperProfile        @relation(fields: [helperId], references: [id], onDelete: Restrict)
+  admin      User                 @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  createdAt  DateTime             @default(now())
+
+  @@index([helperId, createdAt])
+  @@index([adminId, createdAt])
 }

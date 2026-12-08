@@ -7,9 +7,11 @@ import { env } from './lib/env.js'
 import { errorHandler } from './middleware/error-handler.js'
 import { notFoundHandler } from './middleware/not-found.js'
 import { authRouter } from './modules/auth/auth.routes.js'
-import { adminMarketplaceRouter } from './routes/admin-marketplace.routes.js'
+import { adminHelperRouter, adminMarketplaceRouter } from './routes/admin-marketplace.routes.js'
 import { marketplaceRouter } from './routes/marketplace.routes.js'
 import { bookingRouter } from './routes/booking.routes.js'
+import { helperRouter } from './routes/helper.routes.js'
+import { serviceRouter } from './routes/service.routes.js'
 
 export const app = express()
 
@@ -42,6 +44,9 @@ app.use('/api/auth', authRouter)
 app.use('/api/marketplace', marketplaceRouter)
 app.use('/api/bookings', bookingRouter)
 app.use('/api/admin/marketplace', adminMarketplaceRouter)
+app.use('/api/admin', adminHelperRouter)
+app.use('/api/helpers', helperRouter)
+app.use('/api/services', serviceRouter)
 
 app.use(notFoundHandler)
 app.use(errorHandler)

@@ -9,10 +9,10 @@ export interface Booking {
   durationMinutes: number
   hourlyRate: number
   subtotal: number
-  addressLine1: string
+  addressLine1: string | null
   addressLine2: string | null
   city: string
-  postalCode: string
+  postalCode: string | null
   notes: string | null
   cancellationReason: string | null
   createdAt: string

@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client'
 import type { BookingStatus, NotificationType, UserRole } from '@prisma/client'
+import type { DayOfWeek } from '@prisma/client'
 import { AppError } from '../../lib/app-error.js'
 import { prisma } from '../../lib/prisma.js'
 import type { CreateBookingInput } from './booking.schemas.js'
@@ -36,7 +37,9 @@ export async function createBooking(familyUserId: string, input: CreateBookingIn
       if (!offeredService) throw new AppError('The helper does not offer this service.', 409, 'SERVICE_NOT_OFFERED')
       assertSameDay(startsAt, endsAt)
 
-      const availability = await tx.helperAvailability.findMany({ where: { helperId: helper.id, dayOfWeek: startsAt.getUTCDay() } })
+      const availability = await tx.availability.findMany({
+        where: { helperId: helper.id, dayOfWeek: getDayOfWeek(startsAt.getUTCDay()), isActive: true },
+      })
       const startMinutes = startsAt.getUTCHours() * 60 + startsAt.getUTCMinutes()
       const endMinutes = endsAt.getUTCHours() * 60 + endsAt.getUTCMinutes()
       if (!availability.some((window) => toMinutes(window.startTime) <= startMinutes && toMinutes(window.endTime) >= endMinutes)) {
@@ -54,7 +57,10 @@ export async function createBooking(familyUserId: string, input: CreateBookingIn
       })
       if (overlap) throw new AppError('The helper already has an accepted booking during this time.', 409, 'BOOKING_OVERLAP')
 
-      const hourlyRate = offeredService.hourlyRate
+      const hourlyRate = offeredService.customHourlyRate ?? helper.hourlyRate
+      if (!hourlyRate) {
+        throw new AppError('No hourly rate is configured for this service.', 409, 'RATE_NOT_CONFIGURED')
+      }
       const subtotal = hourlyRate.mul(input.durationMinutes).div(60).toDecimalPlaces(2)
       const created = await tx.booking.create({
         data: {
@@ -90,7 +96,10 @@ export async function listBookings(userId: string, role: UserRole, page: number,
     prisma.booking.findMany({ where, select: bookingSelect, orderBy: [{ startsAt: 'asc' }], skip: (page - 1) * pageSize, take: pageSize }),
     prisma.booking.count({ where }),
   ])
-  return { items: items.map(serializeBooking), pagination: { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) } }
+  return {
+    items: items.map((booking) => serializeBookingForParticipant(booking, role)),
+    pagination: { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) },
+  }
 }
 
 export async function transitionBooking(bookingId: string, userId: string, role: UserRole, action: BookingAction, reason?: string) {
@@ -169,6 +178,26 @@ function toMinutes(time: string): number {
   return hours * 60 + minutes
 }
 
+function getDayOfWeek(day: number): DayOfWeek {
+  const days: DayOfWeek[] = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']
+  const value = days[day]
+  if (!value) throw new AppError('Invalid booking weekday.', 400, 'INVALID_BOOKING_TIME')
+  return value
+}
+
 function serializeBooking<T extends { hourlyRate: Prisma.Decimal; subtotal: Prisma.Decimal }>(booking: T) {
   return { ...booking, hourlyRate: booking.hourlyRate.toNumber(), subtotal: booking.subtotal.toNumber() }
+}
+
+function serializeBookingForParticipant<T extends { status: BookingStatus; hourlyRate: Prisma.Decimal; subtotal: Prisma.Decimal }>(booking: T, role: UserRole) {
+  const serialized = serializeBooking(booking)
+  if (role === 'HELPER' && booking.status === 'PENDING') {
+    return {
+      ...serialized,
+      addressLine1: null,
+      addressLine2: null,
+      postalCode: null,
+    }
+  }
+  return serialized
 }

@@ -6,14 +6,46 @@ import { z } from 'zod'
 const prisma = new PrismaClient()
 
 const serviceCategories = [
-  ['light-housekeeping', 'Light housekeeping'],
-  ['laundry', 'Laundry'],
-  ['meal-preparation', 'Meal preparation'],
-  ['grocery-assistance', 'Grocery assistance'],
-  ['child-supervision', 'Child supervision'],
-  ['new-mother-companionship', 'New-mother companionship'],
-  ['household-organization', 'Household organization'],
-  ['appointment-accompaniment', 'Appointment accompaniment'],
+  {
+    name: 'Light Housekeeping',
+    slug: 'light-housekeeping',
+    description: 'Light cleaning and household upkeep.',
+  },
+  {
+    name: 'Meal Preparation',
+    slug: 'meal-preparation',
+    description: 'Preparing simple meals according to family instructions.',
+  },
+  {
+    name: 'Laundry and Folding',
+    slug: 'laundry-and-folding',
+    description: 'Laundry, drying, folding and basic clothing organization.',
+  },
+  {
+    name: 'Child Supervision',
+    slug: 'child-supervision',
+    description: 'Non-medical supervision and support for children.',
+  },
+  {
+    name: 'Grocery Assistance',
+    slug: 'grocery-assistance',
+    description: 'Help preparing shopping lists and purchasing groceries.',
+  },
+  {
+    name: 'New-Mother Companionship',
+    slug: 'new-mother-companionship',
+    description: 'Non-medical companionship and practical household support.',
+  },
+  {
+    name: 'Household Organization',
+    slug: 'household-organization',
+    description: 'Organizing common household spaces.',
+  },
+  {
+    name: 'Appointment Accompaniment',
+    slug: 'appointment-accompaniment',
+    description: 'Accompanying clients to scheduled appointments.',
+  },
 ] as const
 
 interface SeedUserOptions {
@@ -32,11 +64,11 @@ const administratorSchema = z.object({
 })
 
 async function seedServiceCategories(): Promise<void> {
-  for (const [slug, name] of serviceCategories) {
-    await prisma.serviceCategory.upsert({
-      where: { slug },
-      update: { name, active: true },
-      create: { id: `service_${slug.replaceAll('-', '_')}`, slug, name },
+  for (const service of serviceCategories) {
+    await prisma.service.upsert({
+      where: { slug: service.slug },
+      update: service,
+      create: service,
     })
   }
 }

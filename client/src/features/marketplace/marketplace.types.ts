@@ -9,7 +9,7 @@ export interface HelperService {
 }
 
 export interface HelperAvailability {
-  dayOfWeek: number
+  dayOfWeek: DayOfWeek
   startTime: string
   endTime: string
 }
@@ -17,42 +17,68 @@ export interface HelperAvailability {
 export interface HelperProfile {
   id: string
   firstName: string
-  lastName: string
   biography: string | null
   profilePhotoUrl: string | null
   city: string | null
-  postalCodes: string[]
-  serviceRadius: number | null
   yearsExperience: number
   languages: string[]
   hourlyRate: number | null
   hasTransportation: boolean
-  identityVerificationStatus: 'PENDING' | 'VERIFIED' | 'REJECTED' | 'NOT_STARTED'
-  backgroundCheckStatus: 'PENDING' | 'VERIFIED' | 'REJECTED' | 'NOT_STARTED'
   averageRating: number
-  ratingCount: number
   services: HelperService[]
-  availability: HelperAvailability[]
+  verificationBadges: VerificationBadge[]
 }
+
+export type VerificationBadge =
+  | 'IDENTITY_VERIFIED'
+  | 'BACKGROUND_CHECK'
+  | 'VULNERABLE_SECTOR_CHECK'
+  | 'FIRST_AID'
 
 export interface HelperFilters {
   city?: string
   service?: string
-  dayOfWeek?: number
+  dayOfWeek?: DayOfWeek
   language?: string
   minRate?: number
   maxRate?: number
   transportation?: 'true' | 'false'
+  hasTransportation?: 'true' | 'false'
   minRating?: number
+  sort?: 'rating-desc' | 'rate-asc' | 'rate-desc' | 'experience-desc' | 'newest'
   page: number
 }
 
+export type DayOfWeek = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY'
+export type VerificationStatus = 'NOT_SUBMITTED' | 'PENDING' | 'APPROVED' | 'REJECTED'
+
+export interface HelperSearchItem {
+  id: string
+  firstName: string
+  bio: string | null
+  city: string | null
+  yearsOfExperience: number
+  hourlyRate: number | null
+  languages: string[]
+  hasTransportation: boolean
+  isIdentityVerified: boolean
+  services: HelperSearchService[]
+}
+
+export interface HelperSearchService {
+  id: string
+  name: string
+  slug: string
+  hourlyRate: number
+}
+
 export interface HelperSearchResponse {
-  items: HelperProfile[]
+  success: true
+  data: HelperSearchItem[]
   pagination: {
     page: number
     pageSize: number
-    total: number
+    totalItems: number
     totalPages: number
   }
 }

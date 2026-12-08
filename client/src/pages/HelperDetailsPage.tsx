@@ -4,8 +4,6 @@ import { useAuth } from '../features/auth/useAuth'
 import { fetchHelper } from '../features/marketplace/marketplace.api'
 import { BookingForm } from '../features/bookings/BookingForm'
 
-const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-
 export function HelperDetailsPage() {
   const { helperId = '' } = useParams()
   const { user } = useAuth()
@@ -25,24 +23,21 @@ export function HelperDetailsPage() {
         {helper.profilePhotoUrl ? (
           <img
             src={helper.profilePhotoUrl}
-            alt={`${helper.firstName} ${helper.lastName}`}
+            alt={helper.firstName}
             className="h-28 w-28 rounded-full object-cover"
           />
         ) : (
           <div className="grid h-28 w-28 place-items-center rounded-full bg-rose-200 text-2xl font-bold text-rose-800">
             {helper.firstName[0]}
-            {helper.lastName[0]}
           </div>
         )}
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">
-            {helper.firstName} {helper.lastName}
-          </h2>
+          <h2 className="text-2xl font-bold text-slate-900">{helper.firstName}</h2>
           <p className="text-sm text-slate-700">
             {helper.city} · {helper.yearsExperience} years of experience
           </p>
           <p className="mt-2 font-semibold text-rose-700">
-            ★ {helper.averageRating.toFixed(1)} from {helper.ratingCount} reviews
+            ★ {helper.averageRating.toFixed(1)} average rating
           </p>
         </div>
       </header>
@@ -64,11 +59,11 @@ export function HelperDetailsPage() {
             </ul>
           </div>
           <div>
-            <h3 className="font-bold text-slate-900">Availability</h3>
-            <ul className="mt-2 space-y-1 text-sm text-slate-700">
-              {helper.availability.map((window) => (
-                <li key={`${window.dayOfWeek}-${window.startTime}`}>
-                  {days[window.dayOfWeek]}: {window.startTime}–{window.endTime}
+            <h3 className="font-bold text-slate-900">Verification</h3>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {helper.verificationBadges.map((badge) => (
+                <li key={badge} className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+                  {badge.replaceAll('_', ' ')}
                 </li>
               ))}
             </ul>
@@ -82,7 +77,7 @@ export function HelperDetailsPage() {
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between">
               <dt>Service radius</dt>
-              <dd>{helper.serviceRadius ?? '—'} km</dd>
+              <dd>Discussed before booking</dd>
             </div>
             <div className="flex justify-between">
               <dt>Transportation</dt>
@@ -94,15 +89,11 @@ export function HelperDetailsPage() {
             </div>
             <div>
               <dt>Postal-code area</dt>
-              <dd className="mt-1 text-slate-600">{helper.postalCodes.join(', ')}</dd>
+              <dd className="mt-1 text-slate-600">Shared after a booking is accepted</dd>
             </div>
-            <div className="flex justify-between">
-              <dt>Identity</dt>
-              <dd>{helper.identityVerificationStatus.replace('_', ' ')}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt>Background check</dt>
-              <dd>{helper.backgroundCheckStatus.replace('_', ' ')}</dd>
+            <div>
+              <dt>Verification</dt>
+              <dd>{helper.verificationBadges.length} approved checks</dd>
             </div>
           </dl>
         </aside>
