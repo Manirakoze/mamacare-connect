@@ -26,6 +26,15 @@ const envSchema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().max(90).default(7),
   CLIENT_URL: z.string().url('CLIENT_URL must be a valid URL'),
   HELPER_HOURLY_RATE_MAX: z.coerce.number().positive().max(10000).default(1000),
+  BOOKING_MINIMUM_NOTICE_HOURS: z.coerce.number().int().positive().max(168).default(4),
+  BOOKING_MIN_DURATION_MINUTES: z.coerce.number().int().positive().max(720).default(120),
+  BOOKING_MAX_DURATION_MINUTES: z.coerce.number().int().positive().max(720).default(720),
+  BOOKING_MAX_ADVANCE_DAYS: z.coerce.number().int().positive().max(365).default(90),
+  BOOKING_PLATFORM_FEE_RATE: z.coerce.number().min(0).max(1).default(0.1),
+  BOOKING_TIME_ZONE: z.string().refine((value) => {
+    try { new Intl.DateTimeFormat('en-CA', { timeZone: value }).format(); return true }
+    catch { return false }
+  }, 'BOOKING_TIME_ZONE must be a valid IANA time zone').default('America/Edmonton'),
 })
 
 const parsed = envSchema.safeParse(process.env)

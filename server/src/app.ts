@@ -12,6 +12,7 @@ import { marketplaceRouter } from './routes/marketplace.routes.js'
 import { bookingRouter } from './routes/booking.routes.js'
 import { helperRouter } from './routes/helper.routes.js'
 import { serviceRouter } from './routes/service.routes.js'
+import { adminBookingRouter } from './routes/admin-booking.routes.js'
 
 export const app = express()
 
@@ -44,6 +45,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/marketplace', marketplaceRouter)
 app.use('/api/bookings', bookingRouter)
 app.use('/api/admin/marketplace', adminMarketplaceRouter)
+app.use('/api/admin/bookings', adminBookingRouter)
 app.use('/api/admin', adminHelperRouter)
 app.use('/api/helpers', helperRouter)
 app.use('/api/services', serviceRouter)

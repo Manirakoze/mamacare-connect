@@ -1,20 +1,19 @@
 import type { BookingStatus, UserRole } from '@prisma/client'
 import { describe, expect, it } from 'vitest'
 import { getNextBookingStatus, type BookingAction } from './booking.transitions.js'
+import { resolveBookingTransition } from './booking-transition.service.js'
 
 const now = new Date('2030-06-01T10:00:00.000Z')
 const future = new Date('2030-06-03T10:00:00.000Z')
 const started = new Date('2030-06-01T09:00:00.000Z')
-const statuses: BookingStatus[] = ['PENDING', 'ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']
+const statuses: BookingStatus[] = ['PENDING', 'ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'DISPUTED']
 const actions: BookingAction[] = ['ACCEPT', 'DECLINE', 'START', 'COMPLETE', 'CANCEL']
 
 const validTransitions = new Map<string, BookingStatus>([
   ['HELPER:PENDING:ACCEPT', 'ACCEPTED'],
   ['HELPER:PENDING:DECLINE', 'DECLINED'],
-  ['HELPER:PENDING:CANCEL', 'CANCELLED'],
   ['FAMILY:PENDING:CANCEL', 'CANCELLED'],
   ['HELPER:ACCEPTED:START', 'IN_PROGRESS'],
-  ['HELPER:ACCEPTED:CANCEL', 'CANCELLED'],
   ['FAMILY:ACCEPTED:CANCEL', 'CANCELLED'],
   ['HELPER:IN_PROGRESS:COMPLETE', 'COMPLETED'],
 ])
@@ -74,5 +73,14 @@ describe('booking status transitions', () => {
         isFamily: true, isHelper: false,
       }),
     ).toThrow('24 hours')
+  })
+
+  it('rejects decline without a reason', () => {
+    expect(() =>
+      resolveBookingTransition('DECLINE', {
+        role: 'HELPER', status: 'PENDING', startsAt: future,
+        actorId: 'helper-1', familyId: 'family-1', helperId: 'helper-1', now,
+      }),
+    ).toThrow('decline reason')
   })
 })

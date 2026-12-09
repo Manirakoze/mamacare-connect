@@ -39,6 +39,11 @@ export function HelperDashboardPage() {
         <Link to="/helper/availability" className="button button--secondary">Set availability</Link>{' '}
         <Link to="/helper/verification" className="button button--secondary">Verification</Link>
       </div>
+      <div className="dashboard-navigation">
+        <Link to="/helper/booking-requests" className="button button--primary">Booking requests</Link>{' '}
+        <Link to="/helper/schedule" className="button button--secondary">Upcoming schedule</Link>{' '}
+        <Link to="/helper/booking-history" className="button button--secondary">Booking history</Link>{' '}
+      </div>
       <Link to="/" className="button button--secondary">Return home</Link>
     </section>
   )

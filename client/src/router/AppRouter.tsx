@@ -20,6 +20,13 @@ import { PublicHelperProfilePage } from '../pages/helpers/PublicHelperProfilePag
 import { PendingHelpersPage } from '../pages/admin/PendingHelpersPage'
 import { HelperReviewPage } from '../pages/admin/HelperReviewPage'
 import { HelperProfileSummaryPage } from '../pages/helpers/HelperProfileSummaryPage'
+import { CreateBookingPage } from '../pages/bookings/CreateBookingPage'
+import { BookingDetailsPage } from '../pages/bookings/BookingDetailsPage'
+import { FamilyBookingsPage } from '../pages/bookings/FamilyBookingsPage'
+import { HelperBookingRequestsPage } from '../pages/bookings/HelperBookingRequestsPage'
+import { HelperSchedulePage } from '../pages/bookings/HelperSchedulePage'
+import { AdminBookingsPage } from '../pages/bookings/AdminBookingsPage'
+import { HelperBookingHistoryPage } from '../pages/bookings/HelperBookingHistoryPage'
 
 function DashboardRedirect() {
   const { user } = useAuth()
@@ -43,22 +50,31 @@ export function AppRouter() {
           <Route path="/dashboard" element={<DashboardRedirect />} />
           <Route element={<RoleRoute allowedRoles={['FAMILY']} />}>
             <Route path="/family/dashboard" element={<FamilyDashboardPage />} />
+            <Route path="/family/bookings" element={<FamilyBookingsPage />} />
+            <Route path="/bookings/new/:helperId" element={<CreateBookingPage />} />
+            <Route path="/helpers/:helperId/book" element={<CreateBookingPage />} />
           </Route>
           <Route element={<RoleRoute allowedRoles={['HELPER']} />}>
             <Route path="/helper/dashboard" element={<HelperDashboardPage />} />
+            <Route path="/helper/booking-requests" element={<HelperBookingRequestsPage />} />
+            <Route path="/helper/bookings" element={<HelperBookingRequestsPage />} />
+            <Route path="/helper/schedule" element={<HelperSchedulePage />} />
             <Route path="/helper/profile" element={<EditHelperProfilePage />} />
             <Route path="/helper/profile/summary" element={<HelperProfileSummaryPage />} />
             <Route path="/helper/services" element={<HelperServicesPage />} />
             <Route path="/helper/availability" element={<HelperAvailabilityPage />} />
             <Route path="/helper/verification" element={<HelperVerificationPage />} />
+            <Route path="/helper/booking-history" element={<HelperBookingHistoryPage />} />
           </Route>
           <Route element={<RoleRoute allowedRoles={['ADMIN']} />}>
             <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+            <Route path="/admin/bookings" element={<AdminBookingsPage />} />
             <Route path="/admin/helpers" element={<PendingHelpersPage />} />
             <Route path="/admin/helpers/pending" element={<PendingHelpersPage />} />
             <Route path="/admin/helpers/:helperId" element={<HelperReviewPage />} />
             <Route path="/admin/helpers/:helperId/review" element={<HelperReviewPage />} />
           </Route>
+          <Route path="/bookings/:bookingId" element={<BookingDetailsPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

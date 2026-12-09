@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { bookingActionSchema, bookingListSchema, createBookingSchema } from './booking.schemas.js'
 
 const valid = {
-  helperId: 'helper-123', serviceSlug: 'meal-preparation', date: '2035-06-10', startTime: '09:00',
+  helperId: 'helper-123', serviceSlug: 'meal-preparation', startDateTime: '2035-06-10T09:00:00.000Z', endDateTime: '2035-06-10T11:00:00.000Z',
   durationMinutes: 120, addressLine1: '12 Garden Street', city: 'Toronto', postalCode: 'M5V 1A1',
 }
 
@@ -11,7 +11,7 @@ describe('booking schemas', () => {
     expect(createBookingSchema.safeParse(valid).success).toBe(true)
   })
 
-  it.each([15, 45, 105, 495, 600])('rejects unsupported duration %s', (durationMinutes) => {
+  it.each([15, 30, 60, 90, 105, 750, 780])('rejects unsupported duration %s', (durationMinutes) => {
     expect(createBookingSchema.safeParse({ ...valid, durationMinutes }).success).toBe(false)
   })
 
@@ -29,5 +29,17 @@ describe('booking schemas', () => {
   it('validates cancellation and decline reasons', () => {
     expect(bookingActionSchema.safeParse({ reason: 'Schedule changed' }).success).toBe(true)
     expect(bookingActionSchema.safeParse({ reason: 'x' }).success).toBe(false)
+  })
+
+  it('accepts valid direct ISO date-times and rejects invalid ranges', () => {
+    const direct = {
+      ...valid,
+      date: undefined,
+      startTime: undefined,
+      startDateTime: '2035-06-10T09:00:00.000Z',
+      endDateTime: '2035-06-10T11:00:00.000Z',
+    }
+    expect(createBookingSchema.safeParse(direct).success).toBe(true)
+    expect(createBookingSchema.safeParse({ ...direct, endDateTime: '2035-06-10T08:00:00.000Z' }).success).toBe(false)
   })
 })

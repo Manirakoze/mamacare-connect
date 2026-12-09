@@ -47,15 +47,26 @@ enum BookingStatus {
   PENDING
   ACCEPTED
   DECLINED
+  CANCELLED
   IN_PROGRESS
   COMPLETED
-  CANCELLED
+  DISPUTED
+}
+
+enum BookingActor {
+  FAMILY
+  HELPER
+  ADMIN
+  SYSTEM
 }
 
 enum PaymentStatus {
   NOT_REQUIRED
-  READY
-  MOCK_PAID
+  PENDING
+  AUTHORIZED
+  PAID
+  FAILED
+  REFUNDED
 }
 
 enum NotificationType {
@@ -81,6 +92,8 @@ model User {
   refreshTokens      RefreshToken[]
   notifications      Notification[]
   helperReviewAudits HelperReviewAudit[]
+  familyBookings     Booking[]           @relation("FamilyBookings")
+  helperBookings     Booking[]           @relation("HelperBookings")
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 
@@ -89,8 +102,8 @@ model User {
 }
 
 model FamilyProfile {
-  id                  String    @id @default(cuid())
-  userId              String    @unique
+  id                  String   @id @default(cuid())
+  userId              String   @unique
   firstName           String
   lastName            String
   phone               String?
@@ -99,10 +112,9 @@ model FamilyProfile {
   numberOfChildren    Int?
   specialInstructions String?
   emergencyContact    String?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
-  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  bookings            Booking[]
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model HelperProfile {
@@ -138,19 +150,12 @@ model HelperProfile {
   availability               Availability[]
   verificationDocuments      VerificationDocument[]
   reviewAudits               HelperReviewAudit[]
-  bookings                   Booking[]
   approvedAt                 DateTime?
   approvedById               String?
   rejectionReason            String?
+  user                       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt                  DateTime               @default(now())
   updatedAt                  DateTime               @updatedAt
-  user                       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([approvalStatus, city])
-  @@index([isApproved])
-  @@index([city])
-  @@index([hourlyRate])
-  @@index([averageRating])
 }
 
 model Service {
@@ -158,13 +163,11 @@ model Service {
   name        String          @unique
   slug        String          @unique
   description String?
-  isActive    Boolean         @default(true) @map("active")
+  isActive    Boolean         @default(true)
   helpers     HelperService[]
   bookings    Booking[]
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
-
-  @@map("ServiceCategory")
 }
 
 model HelperService {
@@ -209,62 +212,67 @@ model RefreshToken {
 }
 
 model Booking {
-  id                 String                 @id @default(cuid())
-  familyProfileId    String
-  helperProfileId    String
-  serviceId          String
-  status             BookingStatus          @default(PENDING)
-  paymentStatus      PaymentStatus          @default(NOT_REQUIRED)
-  startsAt           DateTime
-  endsAt             DateTime
-  durationMinutes    Int
-  hourlyRate         Decimal                @db.Decimal(10, 2)
-  subtotal           Decimal                @db.Decimal(10, 2)
-  addressLine1       String
-  addressLine2       String?
-  city               String
-  postalCode         String
-  notes              String?
-  cancellationReason String?
-  cancelledAt        DateTime?
-  family             FamilyProfile          @relation(fields: [familyProfileId], references: [id])
-  helper             HelperProfile          @relation(fields: [helperProfileId], references: [id])
-  service            Service                @relation(fields: [serviceId], references: [id])
-  statusHistory      BookingStatusHistory[]
-  createdAt          DateTime               @default(now())
-  updatedAt          DateTime               @updatedAt
+  id                  String                 @id @default(cuid())
+  familyId            String
+  helperId            String
+  serviceId           String
+  serviceAddress      String
+  city                String
+  postalCode          String?
+  startDateTime       DateTime
+  endDateTime         DateTime
+  durationMinutes     Int
+  hourlyRate          Decimal                @db.Decimal(10, 2)
+  subtotal            Decimal                @db.Decimal(10, 2)
+  platformFee         Decimal                @db.Decimal(10, 2)
+  total               Decimal                @db.Decimal(10, 2)
+  status              BookingStatus          @default(PENDING)
+  paymentStatus       PaymentStatus          @default(NOT_REQUIRED)
+  specialInstructions String?
+  cancellationReason  String?
+  cancelledAt         DateTime?
+  completedAt         DateTime?
+  family              User                   @relation("FamilyBookings", fields: [familyId], references: [id])
+  helper              User                   @relation("HelperBookings", fields: [helperId], references: [id])
+  service             Service                @relation(fields: [serviceId], references: [id])
+  statusHistory       BookingStatusHistory[]
+  messages            Message[]
+  review              Review?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
 
-  @@index([familyProfileId, createdAt])
-  @@index([helperProfileId, createdAt])
-  @@index([helperProfileId, status, startsAt, endsAt])
+  @@index([familyId, status])
+  @@index([helperId, status])
+  @@index([helperId, startDateTime, endDateTime])
+  @@index([startDateTime])
 }
 
 model BookingStatusHistory {
-  id          String         @id @default(cuid())
-  bookingId   String
-  actorUserId String?
-  fromStatus  BookingStatus?
-  toStatus    BookingStatus
-  reason      String?
-  booking     Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  createdAt   DateTime       @default(now())
+  id         String         @id @default(cuid())
+  bookingId  String
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  actorId    String?
+  actorRole  BookingActor
+  reason     String?
+  booking    Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  createdAt  DateTime       @default(now())
 
   @@index([bookingId, createdAt])
-  @@index([actorUserId])
 }
 
 model Notification {
-  id        String           @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  bookingId String?
-  type      NotificationType
+  type      String
   title     String
   message   String
+  link      String?
   readAt    DateTime?
-  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime         @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
 
-  @@index([userId, readAt, createdAt])
+  @@index([userId, readAt])
 }
 
 model VerificationDocument {
@@ -298,4 +306,32 @@ model HelperReviewAudit {
 
   @@index([helperId, createdAt])
   @@index([adminId, createdAt])
+}
+
+model Message {
+  id         String    @id @default(cuid())
+  bookingId  String
+  senderId   String
+  receiverId String
+  content    String
+  readAt     DateTime?
+  booking    Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+
+  @@index([bookingId, createdAt])
+  @@index([receiverId, readAt])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  familyId  String
+  helperId  String
+  rating    Int
+  comment   String?
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([helperId])
 }
