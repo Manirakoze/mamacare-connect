@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import type { UserRole } from '../types/auth'
+import { NotificationMenu } from './notifications/NotificationMenu'
 
 function dashboardPath(role: UserRole): string {
   if (role === 'ADMIN') return '/admin/dashboard'
@@ -26,6 +27,8 @@ export function Header() {
             <NavLink to={dashboardPath(user.role)} className={linkClassName}>
               {user.role === 'ADMIN' ? 'Admin' : user.role === 'HELPER' ? 'Helper' : 'Family'} dashboard
             </NavLink>
+            {user.role === 'ADMIN' ? <><NavLink to="/admin/incidents" className={linkClassName}>Incidents</NavLink><NavLink to="/admin/disputes" className={linkClassName}>Disputes</NavLink></> : <><NavLink to="/incidents" className={linkClassName}>Incidents</NavLink><NavLink to="/disputes" className={linkClassName}>Disputes</NavLink></>}
+            <NotificationMenu />
             <button type="button" onClick={() => void logout()} className="nav-link">
               Logout
             </button>

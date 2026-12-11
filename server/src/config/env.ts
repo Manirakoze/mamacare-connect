@@ -30,6 +30,9 @@ const envSchema = z.object({
   BOOKING_MAX_ADVANCE_DAYS: z.coerce.number().int().positive().max(365).default(90),
   BOOKING_PLATFORM_FEE_RATE: z.coerce.number().min(0).max(1).default(0.1),
   BOOKING_TIME_ZONE: z.string().default('America/Edmonton'),
+  MESSAGE_SUBMISSION_LIMIT: z.coerce.number().int().positive().max(1000).default(30),
+  MESSAGE_SUBMISSION_WINDOW_MS: z.coerce.number().int().positive().max(3_600_000).default(60_000),
+  MESSAGE_EDIT_WINDOW_MINUTES: z.coerce.number().int().positive().max(10_080).default(2),
 })
 
 const parsed = envSchema.safeParse(process.env)

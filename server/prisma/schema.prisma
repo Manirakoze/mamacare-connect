@@ -73,9 +73,59 @@ enum NotificationType {
   BOOKING_REQUESTED
   BOOKING_ACCEPTED
   BOOKING_DECLINED
+  BOOKING_CANCELLED
   BOOKING_STARTED
   BOOKING_COMPLETED
-  BOOKING_CANCELLED
+  NEW_MESSAGE
+  REVIEW_RECEIVED
+  INCIDENT_SUBMITTED
+  DISPUTE_UPDATED
+  SYSTEM
+}
+
+enum IncidentType {
+  SAFETY_CONCERN
+  NO_SHOW
+  PROPERTY_DAMAGE
+  INAPPROPRIATE_BEHAVIOUR
+  PAYMENT_PROBLEM
+  CHILDCARE_CONCERN
+  SERVICE_QUALITY
+  OTHER
+}
+
+enum IncidentStatus {
+  OPEN
+  UNDER_REVIEW
+  NEEDS_INFORMATION
+  RESOLVED
+  CLOSED
+}
+
+enum IncidentPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  AWAITING_FAMILY
+  AWAITING_HELPER
+  RESOLVED
+  CLOSED
+}
+
+enum DisputeResolution {
+  NO_ACTION
+  WARNING_ISSUED
+  PARTIAL_REFUND
+  FULL_REFUND
+  HELPER_COMPENSATED
+  ACCOUNT_SUSPENDED
+  OTHER
 }
 
 model User {
@@ -92,8 +142,14 @@ model User {
   refreshTokens      RefreshToken[]
   notifications      Notification[]
   helperReviewAudits HelperReviewAudit[]
+  hiddenReviews      Review[]            @relation("HiddenReviews")
   familyBookings     Booking[]           @relation("FamilyBookings")
   helperBookings     Booking[]           @relation("HelperBookings")
+  sentMessages       Message[]           @relation("SentMessages")
+  receivedMessages   Message[]           @relation("ReceivedMessages")
+  submittedIncidents Incident[]          @relation("IncidentReporter")
+  assignedIncidents  Incident[]          @relation("IncidentAssignee")
+  incidentResponses  IncidentResponse[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 
@@ -238,6 +294,8 @@ model Booking {
   statusHistory       BookingStatusHistory[]
   messages            Message[]
   review              Review?
+  disputes            Dispute[]
+  incidents           Incident[]
   createdAt           DateTime               @default(now())
   updatedAt           DateTime               @updatedAt
 
@@ -262,17 +320,19 @@ model BookingStatusHistory {
 }
 
 model Notification {
-  id        String    @id @default(cuid())
+  id        String           @id @default(cuid())
   userId    String
-  type      String
+  type      NotificationType
   title     String
   message   String
   link      String?
   readAt    DateTime?
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
 
   @@index([userId, readAt])
+  @@index([userId, createdAt])
 }
 
 model VerificationDocument {
@@ -315,8 +375,13 @@ model Message {
   receiverId String
   content    String
   readAt     DateTime?
+  editedAt   DateTime?
+  deletedAt  DateTime?
   booking    Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  sender     User      @relation("SentMessages", fields: [senderId], references: [id])
+  receiver   User      @relation("ReceivedMessages", fields: [receiverId], references: [id])
   createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   @@index([bookingId, createdAt])
   @@index([receiverId, readAt])
@@ -329,9 +394,137 @@ model Review {
   helperId  String
   rating    Int
   comment   String?
+  category1Rating Int?
+  category2Rating Int?
+  category3Rating Int?
+  helperReply     String?
+  repliedAt       DateTime?
+  deletedAt       DateTime?
+  hiddenAt       DateTime?
+  hiddenById     String?
+  hiddenReason   String?
+  hiddenBy       User?    @relation("HiddenReviews", fields: [hiddenById], references: [id], onDelete: SetNull)
   booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([helperId])
+  @@index([helperId, hiddenAt, createdAt])
+}
+
+model ReviewModerationAudit {
+  id        String   @id @default(cuid())
+  reviewId  String
+  adminId   String
+  action    String
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@index([reviewId, createdAt])
+  @@index([adminId, createdAt])
+}
+
+model Incident {
+  id           String               @id @default(cuid())
+  bookingId    String?
+  reporterId   String
+  assignedToId String?
+  type         IncidentType
+  priority     IncidentPriority     @default(MEDIUM)
+  status       IncidentStatus       @default(OPEN)
+  title        String
+  description  String
+  adminNotes   String?
+  resolution   String?
+  resolvedAt   DateTime?
+  closedAt     DateTime?
+  booking      Booking?             @relation(fields: [bookingId], references: [id])
+  reporter     User                 @relation("IncidentReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  assignedTo   User?                @relation("IncidentAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  attachments  IncidentAttachment[]
+  history      IncidentHistory[]
+  responses    IncidentResponse[]
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@index([bookingId])
+  @@index([status, priority])
+  @@index([reporterId])
+}
+
+model IncidentAttachment {
+  id           String   @id @default(cuid())
+  incidentId   String
+  storageKey   String
+  originalName String?
+  mimeType     String?
+  fileSize     Int?
+  incident     Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@index([incidentId])
+}
+
+model IncidentResponse {
+  id         String   @id @default(cuid())
+  incidentId String
+  authorId   String
+  message    String
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+
+  @@index([incidentId, createdAt])
+  @@index([authorId])
+}
+
+model IncidentHistory {
+  id         String          @id @default(cuid())
+  incidentId String
+  actorId    String?
+  fromStatus IncidentStatus?
+  toStatus   IncidentStatus
+  note       String?
+  incident   Incident        @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  createdAt  DateTime        @default(now())
+
+  @@index([incidentId, createdAt])
+  @@index([actorId])
+}
+
+model Dispute {
+  id              String             @id @default(cuid())
+  bookingId       String
+  openedById      String
+  assignedToId    String?
+  status          DisputeStatus      @default(OPEN)
+  reason          String
+  familyStatement String?
+  helperStatement String?
+  adminNotes      String?
+  resolution      DisputeResolution?
+  resolutionNotes String?
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  booking         Booking            @relation(fields: [bookingId], references: [id])
+  history         DisputeHistory[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([bookingId])
+  @@index([status])
+  @@index([openedById])
+}
+
+model DisputeHistory {
+  id         String         @id @default(cuid())
+  disputeId  String
+  actorId    String?
+  fromStatus DisputeStatus?
+  toStatus   DisputeStatus
+  note       String?
+  dispute    Dispute        @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  createdAt  DateTime       @default(now())
+
+  @@index([disputeId, createdAt])
 }

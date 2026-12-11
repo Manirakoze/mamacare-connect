@@ -34,6 +34,7 @@ export interface Booking {
   service: BookingService
   family: BookingPerson
   helper: BookingPerson
+  review?: { id: string; rating: number; category1Rating: number | null; category2Rating: number | null; category3Rating: number | null; comment: string | null; helperReply: string | null; repliedAt: string | null; createdAt: string; updatedAt: string } | null
   statusHistory: BookingHistoryEntry[]
 }
 

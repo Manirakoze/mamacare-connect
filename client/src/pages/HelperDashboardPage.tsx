@@ -3,6 +3,8 @@ import { useAuth } from '../hooks/useAuth'
 import { useQuery } from '@tanstack/react-query'
 import { getMyHelperCompletion, getMyHelperProfile } from '../api/helper-api'
 import { ProfileCompletion } from '../components/helpers/ProfileCompletion'
+import { ReviewList } from '../components/reviews/ReviewList'
+import { ReviewReplyForm } from '../components/reviews/ReviewReplyForm'
 
 export function HelperDashboardPage() {
   const { user } = useAuth()
@@ -44,6 +46,7 @@ export function HelperDashboardPage() {
         <Link to="/helper/schedule" className="button button--secondary">Upcoming schedule</Link>{' '}
         <Link to="/helper/booking-history" className="button button--secondary">Booking history</Link>{' '}
       </div>
+      {profile.data ? <section className="helper-panel dashboard-reviews"><h3>Received reviews</h3><ReviewList helperProfileId={profile.data.id}>{(review) => review.helperReply ? null : <ReviewReplyForm reviewId={review.id} helperProfileId={profile.data.id} />}</ReviewList></section> : null}
       <Link to="/" className="button button--secondary">Return home</Link>
     </section>
   )

@@ -27,6 +27,19 @@ import { HelperBookingRequestsPage } from '../pages/bookings/HelperBookingReques
 import { HelperSchedulePage } from '../pages/bookings/HelperSchedulePage'
 import { AdminBookingsPage } from '../pages/bookings/AdminBookingsPage'
 import { HelperBookingHistoryPage } from '../pages/bookings/HelperBookingHistoryPage'
+import { LeaveReviewPage } from '../pages/bookings/LeaveReviewPage'
+import { NotificationsPage } from '../pages/NotificationsPage'
+import { ReportIncidentPage } from '../pages/incidents/ReportIncidentPage'
+import { MyIncidentsPage } from '../pages/incidents/MyIncidentsPage'
+import { IncidentDetailsPage } from '../pages/incidents/IncidentDetailsPage'
+import { OpenDisputePage } from '../pages/disputes/OpenDisputePage'
+import { MyDisputesPage } from '../pages/disputes/MyDisputesPage'
+import { DisputeDetailsPage } from '../pages/disputes/DisputeDetailsPage'
+import { AdminIncidentsPage } from '../pages/admin/AdminIncidentsPage'
+import { AdminIncidentDetailsPage } from '../pages/admin/AdminIncidentDetailsPage'
+import { AdminDisputesPage } from '../pages/admin/AdminDisputesPage'
+import { AdminDisputeDetailsPage } from '../pages/admin/AdminDisputeDetailsPage'
+import { AdminReviewsPage } from '../pages/admin/AdminReviewsPage'
 
 function DashboardRedirect() {
   const { user } = useAuth()
@@ -53,6 +66,7 @@ export function AppRouter() {
             <Route path="/family/bookings" element={<FamilyBookingsPage />} />
             <Route path="/bookings/new/:helperId" element={<CreateBookingPage />} />
             <Route path="/helpers/:helperId/book" element={<CreateBookingPage />} />
+            <Route path="/bookings/:bookingId/review" element={<LeaveReviewPage />} />
           </Route>
           <Route element={<RoleRoute allowedRoles={['HELPER']} />}>
             <Route path="/helper/dashboard" element={<HelperDashboardPage />} />
@@ -73,7 +87,19 @@ export function AppRouter() {
             <Route path="/admin/helpers/pending" element={<PendingHelpersPage />} />
             <Route path="/admin/helpers/:helperId" element={<HelperReviewPage />} />
             <Route path="/admin/helpers/:helperId/review" element={<HelperReviewPage />} />
+            <Route path="/admin/incidents" element={<AdminIncidentsPage />} />
+            <Route path="/admin/incidents/:incidentId" element={<AdminIncidentDetailsPage />} />
+            <Route path="/admin/disputes" element={<AdminDisputesPage />} />
+            <Route path="/admin/disputes/:disputeId" element={<AdminDisputeDetailsPage />} />
+            <Route path="/admin/reviews" element={<AdminReviewsPage />} />
           </Route>
+          <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/incidents" element={<MyIncidentsPage />} />
+          <Route path="/incidents/:incidentId" element={<IncidentDetailsPage />} />
+          <Route path="/bookings/:bookingId/report-incident" element={<ReportIncidentPage />} />
+          <Route path="/disputes" element={<MyDisputesPage />} />
+          <Route path="/disputes/:disputeId" element={<DisputeDetailsPage />} />
+          <Route path="/bookings/:bookingId/open-dispute" element={<OpenDisputePage />} />
           <Route path="/bookings/:bookingId" element={<BookingDetailsPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />

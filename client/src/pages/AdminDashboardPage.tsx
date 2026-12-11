@@ -15,6 +15,7 @@ export function AdminDashboardPage() {
       </div>
       <div className="dashboard-actions">
         <Link to="/admin/helpers" className="button button--primary">Review helper profiles</Link>
+        <Link to="/admin/reviews" className="button button--secondary">Moderate reviews</Link>
       </div>
       <Link to="/" className="button button--secondary">Return home</Link>
     </section>

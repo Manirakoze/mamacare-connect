@@ -21,3 +21,8 @@ export function safeRedirectPath(value: unknown, fallback: string): string {
 
   return candidate
 }
+
+export function safeInternalRoute(value: unknown): string | null {
+  const candidate = safeRedirectPath(value, '')
+  return candidate || null
+}

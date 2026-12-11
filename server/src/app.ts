@@ -13,6 +13,14 @@ import { bookingRouter } from './routes/booking.routes.js'
 import { helperRouter } from './routes/helper.routes.js'
 import { serviceRouter } from './routes/service.routes.js'
 import { adminBookingRouter } from './routes/admin-booking.routes.js'
+import { messageRouter } from './routes/message.routes.js'
+import { notificationRouter } from './routes/notification.routes.js'
+import { incidentRouter } from './routes/incident.routes.js'
+import { reviewRouter } from './routes/review.routes.js'
+import { adminReviewRouter } from './routes/admin-review.routes.js'
+import { adminIncidentRouter } from './routes/admin-incident.routes.js'
+import { adminDisputeRouter } from './routes/admin-dispute.routes.js'
+import { disputeRouter } from './routes/dispute.routes.js'
 
 export const app = express()
 
@@ -46,9 +54,16 @@ app.use('/api/marketplace', marketplaceRouter)
 app.use('/api/bookings', bookingRouter)
 app.use('/api/admin/marketplace', adminMarketplaceRouter)
 app.use('/api/admin/bookings', adminBookingRouter)
+app.use('/api/admin/reviews', adminReviewRouter)
+app.use('/api/admin/incidents', adminIncidentRouter)
+app.use('/api/admin/disputes', adminDisputeRouter)
+app.use('/api/disputes', disputeRouter)
 app.use('/api/admin', adminHelperRouter)
 app.use('/api/helpers', helperRouter)
 app.use('/api/services', serviceRouter)
-
+app.use('/api/messages', messageRouter)
+app.use('/api/notifications', notificationRouter)
+app.use('/api/incidents', incidentRouter)
+app.use('/api/reviews', reviewRouter)
 app.use(notFoundHandler)
 app.use(errorHandler)

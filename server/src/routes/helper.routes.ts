@@ -17,6 +17,7 @@ import {
   helperSearchSchema,
   helperServicesSchema,
 } from '../modules/helpers/helper.schemas.js'
+import { list as listReviews } from '../modules/reviews/review.controller.js'
 
 export const helperRouter = Router()
 
@@ -29,4 +30,5 @@ helperRouter.put('/me/services', validate(helperServicesSchema), replaceMyServic
 helperRouter.put('/me/availability', validate(helperAvailabilitySchema), replaceMyAvailability)
 helperRouter.get('/me/completion', getMyCompletion)
 
+helperRouter.get('/:helperId/reviews', listReviews)
 helperRouter.get('/:helperId', getHelper)

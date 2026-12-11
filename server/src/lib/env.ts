@@ -35,6 +35,18 @@ const envSchema = z.object({
     try { new Intl.DateTimeFormat('en-CA', { timeZone: value }).format(); return true }
     catch { return false }
   }, 'BOOKING_TIME_ZONE must be a valid IANA time zone').default('America/Edmonton'),
+  MESSAGE_SUBMISSION_LIMIT: z.coerce.number().int().positive().max(1000).default(30),
+  MESSAGE_SUBMISSION_WINDOW_MS: z.coerce.number().int().positive().max(3_600_000).default(60_000),
+  MESSAGE_EDIT_WINDOW_MINUTES: z.coerce.number().int().positive().max(10_080).default(15),
+  REVIEW_SUBMISSION_LIMIT: z.coerce.number().int().positive().max(1000).default(10),
+  REVIEW_SUBMISSION_WINDOW_MS: z.coerce.number().int().positive().max(3_600_000).default(120_000),
+  REVIEW_SUBMISSION_PERIOD_DAYS: z.coerce.number().int().positive().max(365).default(30),
+  REVIEW_EDIT_WINDOW_MINUTES: z.coerce.number().int().positive().max(10_080).default(30),
+  INCIDENT_SUBMISSION_LIMIT: z.coerce.number().int().positive().max(1000).default(10),
+  INCIDENT_SUBMISSION_WINDOW_MS: z.coerce.number().int().positive().max(3_600_000).default(120_000),
+  DISPUTE_SUBMISSION_PERIOD_DAYS: z.coerce.number().int().positive().max(365).default(30),
+  DISPUTE_SUBMISSION_LIMIT: z.coerce.number().int().positive().max(1000).default(10),
+  DISPUTE_SUBMISSION_WINDOW_MS: z.coerce.number().int().positive().max(3_600_000).default(120_000),
 })
 
 const parsed = envSchema.safeParse(process.env)

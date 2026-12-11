@@ -14,6 +14,18 @@ interface ApiErrorPayload {
   }
 }
 
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string | undefined
+
+  constructor(status: number, message: string, code?: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+  }
+}
+
 export async function apiClient<T>(endpoint: string, options: ApiOptions = {}): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, {
     ...options,
@@ -31,7 +43,11 @@ export async function apiClient<T>(endpoint: string, options: ApiOptions = {}): 
   const data = (await response.json().catch(() => ({}))) as ApiErrorPayload & Partial<T>
 
   if (!response.ok) {
-    throw new Error(data.error?.message ?? data.message ?? 'The request could not be completed.')
+    throw new ApiError(
+      response.status,
+      data.error?.message ?? data.message ?? 'The request could not be completed.',
+      data.error?.code,
+    )
   }
 
   return data as T

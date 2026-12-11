@@ -1,4 +1,4 @@
-import type { BookingStatus, UserRole } from '@prisma/client'
+import type { BookingStatus, NotificationType, UserRole } from '@prisma/client'
 import { AppError } from '../../lib/app-error.js'
 import type { BookingListInput } from './booking.types.js'
 import { canTransition, type BookingAction } from './booking.transitions.js'
@@ -9,6 +9,7 @@ import { assertNoBookingConflict, assertSameDay, getScheduleParts, toMinutes } f
 import { calculateBookingPrice } from './booking-pricing.service.js'
 import { resolveBookingTransition } from './booking-transition.service.js'
 import { Prisma } from '@prisma/client'
+import { createNotification } from '../notifications/notification.service.js'
 
 const bookingSelect = {
   id: true, status: true, paymentStatus: true, startDateTime: true, endDateTime: true, durationMinutes: true,
@@ -100,9 +101,16 @@ export async function createBooking(familyUserId: string, input: CreateBookingIn
         },
         select: bookingSelect,
       })
-      await tx.notification.create({
-        data: notificationData(helper.userId, created.id, 'BOOKING_REQUESTED', 'New booking request', `A family requested ${offeredService.service.name}.`),
-      })
+      await createNotification(
+        notificationData(
+          helper.userId,
+          created.id,
+          'BOOKING_REQUESTED',
+          'New booking request',
+          `A family requested ${offeredService.service.name}.`,
+        ),
+        tx,
+      )
       return created
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
     return serializeBooking(booking)
@@ -177,7 +185,15 @@ export async function transitionBooking(bookingId: string, userId: string, role:
         },
         select: bookingSelect,
       })
-      await tx.notification.create({ data: notificationForTransition(recipientUserId, bookingId, nextStatus, current.service.name) })
+      await createNotification(
+        notificationForTransition(
+          recipientUserId,
+          bookingId,
+          nextStatus,
+          current.service.name,
+        ),
+        tx,
+      )
       return updated
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
     return serializeBooking(booking)
@@ -273,21 +289,26 @@ export async function transitionAdminBooking(
       select: bookingSelect,
     })
 
-    await transaction.notification.createMany({
-      data: [current.familyId, current.helperId].map((userId) => ({
-        userId,
-        type: 'BOOKING_CANCELLED',
-        title: targetStatus === 'CANCELLED' ? 'Booking cancelled' : 'Booking disputed',
-        message: reason,
-        link: `/bookings/${bookingId}`,
-      })),
-    })
+    await Promise.all(
+      [current.familyId, current.helperId].map((userId) =>
+        createNotification(
+          {
+            userId,
+            type: targetStatus === 'CANCELLED' ? 'BOOKING_CANCELLED' : 'DISPUTE_UPDATED',
+            title: targetStatus === 'CANCELLED' ? 'Booking cancelled' : 'Booking disputed',
+            message: reason,
+            link: `/bookings/${bookingId}`,
+          },
+          transaction,
+        ),
+      ),
+    )
     return serializeBooking(booking)
   })
 }
 
 function notificationForTransition(userId: string, bookingId: string, status: BookingStatus, serviceName: string) {
-  const type: Partial<Record<Exclude<BookingStatus, 'PENDING'>, string>> = {
+  const type: Partial<Record<Exclude<BookingStatus, 'PENDING'>, NotificationType>> = {
     ACCEPTED: 'BOOKING_ACCEPTED', DECLINED: 'BOOKING_DECLINED', IN_PROGRESS: 'BOOKING_STARTED', COMPLETED: 'BOOKING_COMPLETED', CANCELLED: 'BOOKING_CANCELLED',
   }
   const notificationType = status === 'PENDING' ? undefined : type[status]
@@ -297,7 +318,7 @@ function notificationForTransition(userId: string, bookingId: string, status: Bo
   return notificationData(userId, bookingId, notificationType, `Booking ${status.toLowerCase().replace('_', ' ')}`, `${serviceName} booking status is now ${status.toLowerCase().replace('_', ' ')}.`)
 }
 
-function notificationData(userId: string, bookingId: string, type: string, title: string, message: string) {
+function notificationData(userId: string, bookingId: string, type: NotificationType, title: string, message: string) {
   return { userId, type, title, message, link: `/bookings/${bookingId}` }
 }
 
@@ -307,9 +328,11 @@ function combineLocalDateTime(date: string, time: string): Date {
   return result
 }
 
-function serializeBooking<T extends { hourlyRate: Prisma.Decimal; subtotal: Prisma.Decimal; platformFee: Prisma.Decimal; total: Prisma.Decimal; startDateTime: Date; endDateTime: Date; serviceAddress: string; specialInstructions: string | null }>(booking: T) {
+function serializeBooking<T extends { hourlyRate: Prisma.Decimal; subtotal: Prisma.Decimal; platformFee: Prisma.Decimal; total: Prisma.Decimal; startDateTime: Date; endDateTime: Date; serviceAddress: string; specialInstructions: string | null } & { review?: ({ deletedAt: Date | null } & Record<string, unknown>) | null }>(booking: T) {
+  const review = booking.review && !booking.review.deletedAt ? { ...booking.review, deletedAt: undefined } : null
   return {
     ...booking,
+    ...(booking.review !== undefined ? { review } : {}),
     startsAt: booking.startDateTime,
     endsAt: booking.endDateTime,
     addressLine1: booking.serviceAddress,
